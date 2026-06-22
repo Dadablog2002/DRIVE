@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DRIVE — максимальна енергія та різноманітність</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+        :root {
+            --bg: #0a0a0d;
+            --bg-panel: #131318;
+            --bg-raised: #1c1c24;
+            --accent: #ff3d2e;
+            --accent-dim: #7a1f17;
+            --text: #f0eee8;
+            --text-dim: #87858f;
+            --line: #2a2a33;
+            --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+            --display: 'Oswald', 'Arial Narrow', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body {
+            background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--line) 1px, transparent 1px);
+            background-size: 32px 32px;
+            background-position: -1px -1px;
+        }
+        .wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 80px; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid var(--text);
+            padding-bottom: 14px;
+            margin-bottom: 22px;
+        }
+        .brand {
+            font-family: var(--display);
+            font-weight: 700;
+            font-size: clamp(34px, 7vw, 52px);
+            letter-spacing: 2px;
+            line-height: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand .pulse {
+            width: 14px; height: 14px;
+            background: var(--accent);
+            border-radius: 2px;
+            animation: blink 1.1s steps(2) infinite;
+        }
+        @keyframes blink { 50% { opacity: .15; } }
+        .tag { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; text-align: right; }
+        .tag b { color: var(--accent); }
+        .seed-line { font-size: 11px; color: var(--text-dim); margin-bottom: 22px; letter-spacing: 1px; }
+        .seed-line b { color: var(--accent); }
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--accent);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+        .panel { background: var(--bg-panel); border: 1px solid var(--line); padding: 20px; margin-bottom: 22px; }
+        .genre-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        @media(max-width:600px) { .genre-grid { grid-template-columns: repeat(2, 1fr); } }
+        .genre-chip {
+            background: var(--bg-raised);
+            border: 1px solid var(--line);
+            color: var(--text);
+            font-family: var(--mono);
+            padding: 14px 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all .12s ease;
+        }
+        .genre-chip:hover { border-color: var(--accent); }
+        .genre-chip .name { font-family: var(--display); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .genre-chip .desc { font-size: 10px; color: var(--text-dim); margin-top: 4px; line-height: 1.4; }
+        .genre-chip.active { background: var(--accent); border-color: var(--accent); }
+        .genre-chip.active .name { color: #fff; }
+        .genre-chip.active .desc { color: rgba(255,255,255,.85); }
+        .genre-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .transport { display: flex; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+        button {
+            font-family: var(--display);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: 14px;
+            padding: 16px 24px;
+            border: 1px solid var(--line);
+            background: var(--bg-raised);
+            color: var(--text);
+            cursor: pointer;
+            flex: 1;
+            min-width: 140px;
+            transition: all .12s ease;
+        }
+        button:hover { border-color: var(--accent); }
+        button:active { transform: translateY(1px); }
+        button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        button.primary:hover { background: #ff5544; }
+        button.primary.playing { background: var(--bg-raised); color: var(--accent); border-color: var(--accent); }
+        button:disabled { opacity: .35; cursor: not-allowed; }
+        button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .scope { width: 100%; height: 140px; background: #000; border: 1px solid var(--line); display: block; }
+        .status {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-dim);
+            padding-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .status b { color: var(--text); }
+        .rec-dot {
+            width: 8px; height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .rec-dot.live { animation: blink .8s steps(2) infinite; }
+        .meter-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 10px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .meter-track {
+            flex: 1; height: 6px;
+            background: var(--bg-raised);
+            border: 1px solid var(--line);
+            position: relative;
+            overflow: hidden;
+        }
+        .meter-fill {
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 0%;
+            background: linear-gradient(90deg, #2ecc71, #f1c40f 70%, var(--accent) 92%);
+            transition: width .05s linear;
+        }
+        .simple-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+        .simple-ctrl { flex: 1; min-width: 200px; }
+        .simple-ctrl label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+        .simple-ctrl label .val { color: var(--accent); font-weight: 700; }
+        input[type=range] { width: 100%; -webkit-appearance: none; height: 4px; background: var(--line); }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            background: var(--accent);
+            border-radius: 0;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: 16px; height: 16px;
+            background: var(--accent);
+            border: none; border-radius: 0;
+            cursor: pointer;
+        }
+        select {
+            background: var(--bg-raised);
+            border: 1px solid var(--line);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 10px 12px;
+            width: 100%;
+            cursor: pointer;
+        }
+        .export-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .export-row .simple-ctrl { flex: 1; min-width: 160px; margin-bottom: 0; }
+        progress { width: 100%; height: 6px; accent-color: var(--accent); border: none; }
+        progress::-webkit-progress-bar { background: var(--line); }
+        progress::-webkit-progress-value { background: var(--accent); }
+        .note { font-size: 12px; color: var(--text-dim); line-height: 1.6; margin-top: 10px; }
+        .note b { color: var(--text); }
+        footer { text-align: center; font-size: 11px; color: var(--text-dim); margin-top: 40px; letter-spacing: 1px; text-transform: uppercase; }
+        @media (prefers-reduced-motion: reduce) { .brand .pulse, .rec-dot.live { animation: none; } }
+        .vocal-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            font-size: 9px;
+            padding: 2px 8px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-left: 8px;
+            border-radius: 2px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div class="brand"><span class="pulse"></span>DRIVE <span class="vocal-badge">max energy</span></div>
+        <div class="tag">Генератор максимально різноманітної музики · <b>48kHz WAV</b></div>
+    </header>
+
+    <div class="seed-line">Поточний трек: <b id="seedLabel">—</b> · кожна генерація унікальна</div>
+
+    <div class="section-label">Жанр</div>
+    <div class="panel">
+        <div class="genre-grid" id="genreGrid"></div>
+    </div>
+
+    <div class="simple-row">
+        <div class="simple-ctrl">
+            <label>Тривалість <span class="val" id="durVal">60 с</span></label>
+            <input type="range" id="dur" min="20" max="180" value="60" step="5">
+        </div>
+        <div class="simple-ctrl">
+            <label>Темп</label>
+            <select id="bpmMode">
+                <option value="genre" selected>Типовий для жанру</option>
+                <option value="slower">Повільніше</option>
+                <option value="faster">Швидше</option>
+            </select>
+        </div>
+        <div class="simple-ctrl">
+            <label>Наростання</label>
+            <select id="buildMode">
+                <option value="normal" selected>Стандартне</option>
+                <option value="fast">Швидке</option>
+                <option value="smooth">Плавне</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="section-label">Програвач</div>
+    <div class="panel">
+        <canvas class="scope" id="scope" width="800" height="140"></canvas>
+        <div class="status">
+            <div><span class="rec-dot" id="recDot"></span><span id="statusText">Очікування</span></div>
+            <div><b id="timeText">00:00</b> / <span id="totalText">01:00</span></div>
+        </div>
+        <div class="meter-row">
+            <span>Рівень</span>
+            <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+        </div>
+    </div>
+
+    <div class="transport">
+        <button class="primary" id="playBtn">▶ Згенерувати і відтворити</button>
+        <button id="stopBtn" disabled>■ Стоп</button>
+    </div>
+
+    <div class="section-label">Експорт</div>
+    <div class="panel">
+        <div class="export-row">
+            <div class="simple-ctrl" style="flex:2">
+                <label>Формат файлу</label>
+                <select id="exportFormat">
+                    <option value="float32" selected>WAV 32-bit float (макс. якість)</option>
+                    <option value="int24">WAV 24-bit PCM (висока якість)</option>
+                </select>
+            </div>
+            <button id="exportBtn" style="flex:1; min-width:180px;">⭳ Завантажити WAV</button>
+        </div>
+        <progress id="exportProgress" value="0" max="100" style="display:none; margin-top:14px;"></progress>
+        <p class="note">
+            <b>8 унікальних жанрів з різним синтезом:</b> кожен жанр має власні інструменти, гармонії, ударні патерни та ефекти.
+            Кожна генерація — новий seed, нова тональність, нова прогресія.<br>
+            Хаус: pump-bass + offbeat chord stabs. Electro: sawtooth leads. D&B: steppy breakbeat. EDM: supersaw drop. Funk: slap + brass. та інші!
+        </p>
+    </div>
+
+    <footer>Все генерується локально в браузері · нічого не завантажується на сервер</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ============================================================
+// 1. RNG — Mulberry32
+// ============================================================
+function mulberry32(seed) {
+    return function() {
+        seed |= 0;
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+let rng = Math.random;
+function rI(min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
+function rF(min, max) { return rng() * (max - min) + min; }
+function rPick(arr) { return arr[Math.floor(rng() * arr.length)]; }
+function rBool(p) { return rng() < (p || 0.5); }
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+// ============================================================
+// 2. ТЕОРІЯ
+// ============================================================
+const KEY_ROOTS = { 'A':57,'E':52,'D':50,'C':48,'F#':54,'B':59,'G':55,'C#':49,'F':53,'Ab':56,'Eb':51,'Bb':58 };
+const KEY_LIST = Object.keys(KEY_ROOTS);
+
+const SCALES = {
+    major:      [0,2,4,5,7,9,11],
+    minor:      [0,2,3,5,7,8,10],
+    dorian:     [0,2,3,5,7,9,10],
+    mixolydian: [0,2,4,5,7,9,10],
+    phrygian:   [0,1,3,5,7,8,10],
+    pentatonic: [0,2,4,7,9],
+    pentatonicMinor: [0,3,5,7,10],
+    lydian:     [0,2,4,6,7,9,11],
+    chromatic:  [0,1,2,3,4,5,6,7,8,9,10,11],
+};
+
+function midi2f(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function scaleNote(root, degree, scale, octShift) {
+    const len = scale.length;
+    const oct = Math.floor(degree / len);
+    const idx = ((degree % len) + len) % len;
+    return root + scale[idx] + 12 * (oct + (octShift || 0));
+}
+function chordFreqs(root, scale, degrees, octShift) {
+    return degrees.map(d => midi2f(scaleNote(root, d, scale, octShift || 0)));
+}
+
+// Великий пул прогресій (степеневі індекси у гаммі)
+const PROG_POOLS = {
+    major: [
+        [0,4,5,3],[0,3,4,4],[0,5,3,4],[0,4,3,5],[0,3,5,4],
+        [0,0,4,5],[0,5,4,3],[0,4,0,3],[0,2,4,5],[0,3,2,4],
+        [0,4,5,0],[0,5,0,4],[0,2,5,3],[0,3,4,5],[0,4,2,5],
+        [0,5,2,4],[0,0,3,4],[0,4,3,2],[0,5,3,2],[0,2,3,5],
+        [0,4,5,3],[0,3,0,4],[0,5,4,0],[0,0,2,4],[0,2,4,3],
+        [0,4,2,3],[0,3,5,2],[0,5,2,3],[0,4,0,5],[0,2,0,3],
+    ],
+    minor: [
+        [0,3,6,7],[0,6,3,7],[0,7,3,6],[0,3,7,6],[0,6,7,3],
+        [0,7,6,3],[0,3,4,6],[0,4,6,3],[0,6,4,3],[0,4,3,6],
+        [0,3,6,4],[0,6,3,4],[0,4,7,3],[0,7,4,3],[0,3,4,7],
+        [0,4,3,7],[0,7,3,4],[0,3,7,4],[0,6,4,7],[0,4,6,7],
+        [0,7,6,4],[0,6,7,4],[0,4,7,6],[0,7,4,6],[0,3,6,7],
+        [0,4,3,7],[0,6,3,7],[0,7,4,3],[0,3,4,6],[0,6,7,3],
+    ],
+    dorian: [
+        [0,3,6,4],[0,4,6,3],[0,6,3,4],[0,3,4,6],[0,6,4,3],
+        [0,4,3,6],[0,0,4,6],[0,6,0,4],[0,3,0,6],[0,4,0,3],
+    ],
+    phrygian: [
+        [0,1,3,5],[0,3,1,5],[0,5,3,1],[0,1,5,3],[0,3,5,1],
+        [0,5,1,3],[0,1,3,0],[0,3,0,5],[0,5,0,3],[0,0,1,5],
+    ],
+};
+
+function getProg(scaleName) {
+    const pool = PROG_POOLS[scaleName] || PROG_POOLS.major;
+    return shuffle(pool);
+}
+
+// ============================================================
+// 3. СТРУКТУРА ТРЕКУ
+// ============================================================
+function buildSections(totalBars, mode) {
+    if (totalBars <= 4) return [{ name:'drop1', from:0, to:totalBars, energy:0.9 }];
+
+    const templates = {
+        smooth: {
+            names:   ['intro','rise1','drop1','break','rise2','drop2','break2','rise3','drop3','outro'],
+            energies:[0.28,  0.55,   0.85,   0.38,   0.62,   0.92,   0.32,   0.70,   1.0,    0.20 ],
+            weights: [0.05,  0.10,   0.18,   0.10,   0.10,   0.18,   0.08,   0.08,   0.10,   0.03 ],
+        },
+        normal: {
+            names:   ['intro','rise1','drop1','break','rise2','drop2','break2','rise3','drop3','outro'],
+            energies:[0.22,  0.55,   0.90,   0.35,   0.62,   0.95,   0.28,   0.70,   1.0,    0.18 ],
+            weights: [0.04,  0.09,   0.20,   0.09,   0.09,   0.20,   0.07,   0.07,   0.12,   0.03 ],
+        },
+        fast: {
+            names:   ['intro','rise1','drop1','break','rise2','drop2','break2','rise3','drop3','outro'],
+            energies:[0.30,  0.60,   0.92,   0.32,   0.65,   0.97,   0.25,   0.72,   1.0,    0.18 ],
+            weights: [0.03,  0.07,   0.22,   0.07,   0.08,   0.22,   0.05,   0.06,   0.16,   0.02 ],
+        },
+    };
+
+    const tmpl = templates[mode] || templates.normal;
+    let bars = tmpl.weights.map(w => Math.max(1, Math.round(w * totalBars)));
+    const sum = bars.reduce((a,b)=>a+b,0);
+    bars[8] = Math.max(1, bars[8] + (totalBars - sum));
+
+    let from = 0;
+    const sections = [];
+    for (let i = 0; i < tmpl.names.length; i++) {
+        sections.push({ name: tmpl.names[i], from, to: from + bars[i], energy: tmpl.energies[i] });
+        from += bars[i];
+    }
+    sections[sections.length-1].to = totalBars;
+    return sections;
+}
+
+function secAt(sections, bar) {
+    for (const s of sections) if (bar >= s.from && bar < s.to) return s;
+    return sections[sections.length-1];
+}
+
+// ============================================================
+// 4. ШУМОВІ БУФЕРИ
+// ============================================================
+const noiseCache = new Map();
+function makeNoise(ctx, dur, seed) {
+    const key = `${dur.toFixed(3)}_${seed}`;
+    if (noiseCache.has(key)) return noiseCache.get(key);
+    const len = Math.ceil(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let n = (seed || 12345) * 1000003 + 7777;
+    for (let i = 0; i < len; i++) {
+        n = (n * 9301 + 49297) & 0x7fffffff;
+        d[i] = (n / 0x7fffffff) * 2 - 1;
+    }
+    noiseCache.set(key, buf);
+    return buf;
+}
+
+function noiseSrc(ctx, dur, seed) {
+    const s = ctx.createBufferSource();
+    s.buffer = makeNoise(ctx, dur, ((seed || 1) % 997) + 1);
+    return s;
+}
+
+// ============================================================
+// 5. УДАРНІ
+// ============================================================
+function kick(ctx, bus, t, vel, pitch, punchy) {
+    const p = pitch || 80;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(p * (punchy ? 3.5 : 2.5), t);
+    osc.frequency.exponentialRampToValueAtTime(p * 0.22, t + (punchy ? 0.06 : 0.10));
+
+    const click = ctx.createOscillator();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(p * 6, t);
+    click.frequency.exponentialRampToValueAtTime(p, t + 0.008);
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, t);
+    cg.gain.exponentialRampToValueAtTime(0.25, t + 0.001);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+    click.connect(cg);
+
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.6) * 0.9 + 0.05);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(v * 0.3, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (punchy ? 0.18 : 0.22));
+    osc.connect(g);
+    cg.connect(g);
+    g.connect(bus);
+    osc.start(t); osc.stop(t + 0.25);
+    click.start(t); click.stop(t + 0.05);
+}
+
+function snare(ctx, bus, t, vel, bright) {
+    const seed = (Math.floor(t * 1000) % 997) + 10;
+    const no = noiseSrc(ctx, 0.22, seed);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = bright ? 2200 : 1600;
+    bp.Q.value = 0.7;
+
+    // Тіло снейру
+    const body = ctx.createOscillator();
+    body.type = 'sine';
+    body.frequency.value = bright ? 220 : 185;
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.exponentialRampToValueAtTime(0.15, t + 0.002);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    body.connect(bg);
+
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.5) * 0.8 + 0.08);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v * 0.55, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    no.connect(bp); bp.connect(g);
+    bg.connect(g);
+    g.connect(bus);
+    no.start(t); no.stop(t + 0.22);
+    body.start(t); body.stop(t + 0.1);
+}
+
+function rimshot(ctx, bus, t, vel) {
+    const seed = (Math.floor(t * 1000) % 997) + 50;
+    const no = noiseSrc(ctx, 0.05, seed);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 3000;
+    const g = ctx.createGain();
+    const v = (vel||0.4) * 0.6;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    no.connect(hp); hp.connect(g); g.connect(bus);
+    no.start(t); no.stop(t + 0.06);
+}
+
+function hihat(ctx, bus, t, vel, open) {
+    const dur = open ? 0.25 : 0.03;
+    const seed = (Math.floor(t * 1000) % 997) + 20;
+    const no = noiseSrc(ctx, dur + 0.05, seed);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = open ? 5500 : 8000;
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.3) * 0.6 + 0.04);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    no.connect(hp); hp.connect(g); g.connect(bus);
+    no.start(t); no.stop(t + dur + 0.02);
+}
+
+function clap(ctx, bus, t, vel) {
+    for (let i = 0; i < 3; i++) {
+        const seed = (Math.floor(t * 1000) % 997) + 30 + i * 17;
+        const no = noiseSrc(ctx, 0.06, seed);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1300 + i * 400;
+        bp.Q.value = 1.5;
+        const g = ctx.createGain();
+        const v = (vel||0.4) * (1 - i*0.12) * 0.5;
+        const off = i * 0.009;
+        g.gain.setValueAtTime(0.0001, t+off);
+        g.gain.exponentialRampToValueAtTime(v, t+off+0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+off+0.055);
+        no.connect(bp); bp.connect(g); g.connect(bus);
+        no.start(t+off); no.stop(t+off+0.07);
+    }
+}
+
+function crash(ctx, bus, t, vel) {
+    const seed = (Math.floor(t*1000)%997)+60;
+    const no = noiseSrc(ctx, 1.1, seed);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2800;
+    const g = ctx.createGain();
+    const v = (vel||0.4) * 0.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.9);
+    no.connect(hp); hp.connect(g); g.connect(bus);
+    no.start(t); no.stop(t+1.0);
+}
+
+function tambourine(ctx, bus, t, vel) {
+    const seed = (Math.floor(t*1000)%997)+70;
+    const no = noiseSrc(ctx, 0.08, seed);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 5000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime((vel||0.3)*0.3, t+0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.07);
+    no.connect(hp); hp.connect(g); g.connect(bus);
+    no.start(t); no.stop(t+0.09);
+}
+
+function noiseRiser(ctx, bus, t, dur, vel) {
+    const seed = (Math.floor(t*1000)%997)+80;
+    const no = noiseSrc(ctx, dur+0.1, seed);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(300, t);
+    bp.frequency.exponentialRampToValueAtTime(8000, t+dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime((vel||0.25)*0.3, t+dur*0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    no.connect(bp); bp.connect(g); g.connect(bus);
+    no.start(t); no.stop(t+dur+0.1);
+}
+
+// ============================================================
+// 6. СИНТЕЗАТОРИ
+// ============================================================
+
+// --- Бас ---
+function subBass(ctx, bus, t, freq, dur, vel) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 30;
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.6)*0.85);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t+0.012);
+    g.gain.setValueAtTime(v, t+dur*0.6);
+    g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    osc.connect(hp); hp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function sawBass(ctx, bus, t, freq, dur, vel) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*4, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*1.2, t+dur);
+    lp.Q.value = 2.0;
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.5)*0.75);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.008);
+    g.gain.setValueAtTime(v*0.8, t+dur*0.5);
+    g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function slapBass(ctx, bus, t, freq, vel) {
+    // Слепений бас (функк)
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq*1.5, t);
+    osc.frequency.exponentialRampToValueAtTime(freq, t+0.015);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*6, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*1.5, t+0.1);
+    lp.Q.value = 3;
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.6)*0.9);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.005);
+    g.gain.exponentialRampToValueAtTime(v*0.3, t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+0.22);
+}
+
+// --- Лід ---
+function sawLead(ctx, bus, t, freq, dur, vel) {
+    // Sawtooth lead з detuned copy
+    for (let d = 0; d < 2; d++) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc.detune.value = d === 0 ? -8 : 8;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(freq*5, t);
+        lp.frequency.exponentialRampToValueAtTime(freq*2, t+dur*0.5);
+        lp.Q.value = 1.5;
+        const g = ctx.createGain();
+        const v = Math.min(1,(vel||0.4)*0.55);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t+0.015);
+        g.gain.setValueAtTime(v*0.85, t+dur*0.7);
+        g.gain.linearRampToValueAtTime(0.0001, t+dur);
+        osc.connect(lp); lp.connect(g); g.connect(bus);
+        osc.start(t); osc.stop(t+dur+0.02);
+    }
+}
+
+function superSaw(ctx, bus, t, freqs, dur, vel) {
+    // SuperSaw chord (EDM drop)
+    freqs.forEach(freq => {
+        for (let d = 0; d < 3; d++) {
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = freq;
+            osc.detune.value = [-12, 0, 12][d] + rF(-4, 4);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(freq*4, t);
+            lp.frequency.exponentialRampToValueAtTime(freq*1.5, t+dur);
+            lp.Q.value = 1.0;
+            const g = ctx.createGain();
+            const v = Math.min(1,(vel||0.3)*0.35);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(v, t+0.05);
+            g.gain.setValueAtTime(v, t+dur*0.8);
+            g.gain.linearRampToValueAtTime(0.0001, t+dur);
+            osc.connect(lp); lp.connect(g); g.connect(bus);
+            osc.start(t); osc.stop(t+dur+0.05);
+        }
+    });
+}
+
+function squareLead(ctx, bus, t, freq, dur, vel) {
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*3, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*1.5, t+dur);
+    lp.Q.value = 2;
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.3)*0.5);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.008);
+    g.gain.setValueAtTime(v*0.7, t+dur*0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function pluckNote(ctx, bus, t, freq, dur, vel) {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*5, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*1.2, t+dur);
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.35)*0.6+0.04);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function bellNote(ctx, bus, t, freq, dur, vel) {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.value = freq * 2.76;
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.08;
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.35)*0.65+0.04);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    osc.connect(g); osc2.connect(g2); g2.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+    osc2.start(t); osc2.stop(t+dur+0.02);
+}
+
+function padChord(ctx, bus, t, dur, freqs, vel, wave) {
+    freqs.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = wave || 'sine';
+        osc.frequency.value = f;
+        osc.detune.value = (i - 1) * 6 + rF(-3, 3);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(f*2.5, t);
+        lp.frequency.linearRampToValueAtTime(f*1.0, t+dur);
+        const g = ctx.createGain();
+        const v = Math.min(1,(vel||0.2)*0.5+0.02);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(v, t+dur*0.18);
+        g.gain.setValueAtTime(v, t+dur*0.75);
+        g.gain.linearRampToValueAtTime(0.0001, t+dur);
+        osc.connect(lp); lp.connect(g); g.connect(bus);
+        osc.start(t); osc.stop(t+dur+0.05);
+    });
+}
+
+function stabChord(ctx, bus, t, freqs, dur, vel) {
+    // Короткий stab
+    freqs.forEach(f => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = f;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(f*5, t);
+        lp.frequency.exponentialRampToValueAtTime(f*1.5, t+dur);
+        lp.Q.value = 2;
+        const g = ctx.createGain();
+        const v = Math.min(1,(vel||0.4)*0.7);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t+0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+        osc.connect(lp); lp.connect(g); g.connect(bus);
+        osc.start(t); osc.stop(t+dur+0.01);
+    });
+}
+
+function brassNote(ctx, bus, t, freq, dur, vel) {
+    // Brass-подібний звук (square + detuned)
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*6, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*2.5, t+dur*0.3);
+    lp.frequency.linearRampToValueAtTime(freq*2, t+dur);
+    lp.Q.value = 3;
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.4)*0.6);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t+0.025);
+    g.gain.setValueAtTime(v*0.7, t+dur*0.5);
+    g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function arpRun(ctx, bus, t, dur, freqs, vel, waveType) {
+    const steps = freqs.length;
+    const sd = dur / steps;
+    freqs.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = waveType || 'triangle';
+        osc.frequency.value = f;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = f * 3;
+        const g = ctx.createGain();
+        const v = Math.min(1,(vel||0.3)*0.55+0.03);
+        const t0 = t + i * sd;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(v, t0+0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0+sd*0.75);
+        osc.connect(lp); lp.connect(g); g.connect(bus);
+        osc.start(t0); osc.stop(t0+sd+0.01);
+    });
+}
+
+function wobbleBass(ctx, bus, t, freq, dur, vel, rate, wave) {
+    // WobbleBAss (dubstep-ish) — підтримка різних форм хвилі
+    const osc = ctx.createOscillator();
+    osc.type = wave || 'sawtooth';
+    osc.frequency.value = freq;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = rate || 4;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = freq * 1.5;
+    lfo.connect(lfoGain);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(300, t);
+    lp.frequency.exponentialRampToValueAtTime(1800, t+dur*0.3);
+    lp.frequency.linearRampToValueAtTime(400, t+dur);
+    lp.Q.value = 6;
+    lfoGain.connect(lp.frequency);
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.5)*0.8);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t+0.02);
+    g.gain.setValueAtTime(v*0.85, t+dur*0.7);
+    g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.05);
+    lfo.start(t); lfo.stop(t+dur+0.05);
+}
+
+// ============================================================
+// 7. ЕФЕКТИ
+// ============================================================
+function createReverb(ctx, wet, decaySec) {
+    const convolver = ctx.createConvolver();
+    const len = Math.floor(ctx.sampleRate * (decaySec || 1.2));
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+            const env = Math.exp(-i / (ctx.sampleRate * (decaySec || 1.2) * 0.4));
+            d[i] = (Math.random() * 2 - 1) * env * 0.5;
+        }
+    }
+    convolver.buffer = buf;
+    const wetG = ctx.createGain();
+    wetG.gain.value = wet || 0.15;
+    const dryG = ctx.createGain();
+    dryG.gain.value = 0.88;
+    const out = ctx.createGain();
+    dryG.connect(out);
+    convolver.connect(wetG);
+    wetG.connect(out);
+    return { input: dryG, reverb: convolver, output: out };
+}
+
+// ============================================================
+// 8. МАЙСТЕР-ЛАНЦЮГ
+// ============================================================
+function buildMaster(ctx, dest) {
+    const master = ctx.createGain();
+    master.gain.value = 0.88;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12;
+    comp.knee.value = 5;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.1;
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -2.5;
+    lim.knee.value = 0;
+    lim.ratio.value = 20;
+    lim.attack.value = 0.001;
+    lim.release.value = 0.04;
+    const out = ctx.createGain();
+    out.gain.value = 0.9;
+    master.connect(comp);
+    comp.connect(lim);
+    lim.connect(out);
+    out.connect(dest);
+    return { master, out };
+}
+
+function sidechain(gainNode, t, amount, release) {
+    try {
+        gainNode.cancelScheduledValues(t);
+        gainNode.setValueAtTime(1, t);
+        gainNode.linearRampToValueAtTime(Math.max(0.04, 1-(amount||0.25)), t+0.008);
+        gainNode.linearRampToValueAtTime(1, t+(release||0.18));
+    } catch(_){}
+}
+
+// ============================================================
+// 9. ЖАНРИ — кожен унікальний
+// ============================================================
+
+function buildBus(ctx, master) {
+    function makeBus(vol) {
+        const g = ctx.createGain();
+        g.gain.value = vol;
+        const duck = ctx.createGain();
+        duck.gain.value = 1;
+        g.connect(duck);
+        duck.connect(master);
+        return { g, duck };
+    }
+    const drum = ctx.createGain(); drum.gain.value = 0.75; drum.connect(master);
+    const bass = makeBus(0.65);
+    const pad  = makeBus(0.50);
+    const lead = makeBus(0.45);
+    const perc = ctx.createGain(); perc.gain.value = 0.45; perc.connect(master);
+    const fx   = ctx.createGain(); fx.gain.value = 0.40; fx.connect(master);
+    return { drum, bass: bass.g, bassDuck: bass.duck, pad: pad.g, padDuck: pad.duck, lead: lead.g, leadDuck: lead.duck, perc, fx };
+}
+
+// --------------------------------------------------
+// HOUSE — pump, offbeat stabs, uplifting
+// --------------------------------------------------
+const genreHouse = {
+    label: 'House',
+    desc: 'Pump-bass, offbeat chord stabs, піднімаючий 4/4',
+    bpmRange: [124, 132],
+    scale: 'major',
+    accent: '#ff6b35',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.major;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('major');
+        const rev = createReverb(ctx, 0.18, 1.0);
+        buses.pad.connect(rev.input);
+        rev.output.connect(bus.master);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // 4-on-the-floor kick
+            for (let b = 0; b < 4; b++) {
+                const t = t0 + b * beat;
+                if (t < tEnd) {
+                    kick(ctx, buses.drum, t, 0.55 + e*0.3, 82, true);
+                    sidechain(buses.bassDuck.gain, t, 0.3 + e*0.2, beat*0.65);
+                    sidechain(buses.padDuck.gain, t, 0.2 + e*0.15, beat*0.7);
+                }
+            }
+
+            // Snare on 2 & 4
+            if (sec.name !== 'intro') {
+                [1, 3].forEach(b => {
+                    const t = t0 + b * beat;
+                    if (t < tEnd) snare(ctx, buses.drum, t, 0.45 + e*0.25, false);
+                });
+                // Clap on 2 & 4 (high energy)
+                if (e > 0.7) {
+                    [1, 3].forEach(b => {
+                        const t = t0 + b * beat + beat*0.5;
+                        if (t < durSec && rBool(0.35)) clap(ctx, buses.drum, t, 0.3 + e*0.2);
+                    });
+                }
+            }
+
+            // Hihat 16ths, 8ths в intro
+            const hatDiv = sec.name === 'intro' ? 2 : (e > 0.8 ? 4 : 3);
+            const hatCount = hatDiv * 4;
+            for (let s = 0; s < hatCount; s++) {
+                const t = t0 + s * (barLen / hatCount);
+                if (t < durSec && rBool(0.55 + e*0.25)) {
+                    const isOpen = (s % hatDiv === hatDiv-1) && rBool(0.2);
+                    hihat(ctx, buses.drum, t, 0.15 + e*0.12, isOpen);
+                }
+            }
+
+            // Offbeat pump bass (0.5, 1.5, 2.5, 3.5 beats)
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (e > 0.25) {
+                [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].forEach((b, idx) => {
+                    const t = t0 + b * beat;
+                    if (t < durSec && rBool(0.45 + e*0.35)) {
+                        subBass(ctx, buses.bass, t, bassFreq * (idx % 2 === 0 ? 1 : 1.005), beat*0.48, 0.4 + e*0.3);
+                    }
+                });
+            }
+
+            // Chord stabs (offbeat — uplifting!)
+            const chFreqs = chordFreqs(root, scale, [deg, deg+2, deg+4]);
+            if (sec.name !== 'intro' && e > 0.35) {
+                const stabPositions = e > 0.7
+                    ? [0.5, 1.5, 2.5, 3.5]
+                    : [0.5, 2.5];
+                stabPositions.forEach(b => {
+                    const t = t0 + b * beat;
+                    if (t < durSec && rBool(0.7)) {
+                        stabChord(ctx, buses.pad, t, chFreqs.map(f=>f*2), beat*0.4, 0.25 + e*0.2);
+                    }
+                });
+                // Pad під
+                padChord(ctx, buses.pad, t0, barLen*0.85, chFreqs, 0.12 + e*0.1, 'sine');
+            }
+
+            // Melodic lead (happy!)
+            if (sec.name !== 'intro' && e > 0.5) {
+                const melNotes = [];
+                const steps = e > 0.75 ? 8 : 6;
+                for (let i = 0; i < steps; i++) {
+                    const d = deg + [0,2,4,4,7,7,9,9][i % 8];
+                    melNotes.push(midi2f(scaleNote(root, d, scale, 1)));
+                }
+                if (rBool(0.55)) arpRun(ctx, buses.lead, t0, barLen, melNotes, 0.2 + e*0.15, 'triangle');
+            }
+
+            // Bell accent at drop
+            if ((sec.name === 'drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
+                crash(ctx, buses.perc, t0, 0.4 + e*0.2);
+                const n = midi2f(scaleNote(root, deg+7, scale, 1));
+                bellNote(ctx, buses.lead, t0+beat*0.25, n, beat*0.5, 0.35);
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1) {
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.35);
+            }
+        }
+    }
+};
+
+// --------------------------------------------------
+// ELECTRO — fast sawtooth leads, industrial beat
+// --------------------------------------------------
+const genreElectro = {
+    label: 'Electro',
+    desc: 'Sawtooth leads, важкий industrial kick, агресивно',
+    bpmRange: [128, 138],
+    scale: 'minor',
+    accent: '#ff2200',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.minor;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('minor');
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // Double kick + syncopated (electro feel)
+            const kickPat = sec.name === 'intro'
+                ? [0, 2]
+                : e > 0.7
+                    ? [0, 0.75, 1, 2, 2.75, 3]
+                    : [0, 1, 2, 3];
+            kickPat.forEach(b => {
+                const t = t0 + b * beat;
+                if (t < tEnd) {
+                    kick(ctx, buses.drum, t, 0.6 + e*0.3, 78, true);
+                    sidechain(buses.bassDuck.gain, t, 0.35, beat*0.5);
+                }
+            });
+
+            // Clap (not snare — more electronic)
+            if (sec.name !== 'intro') {
+                [1, 3].forEach(b => {
+                    const t = t0 + b * beat;
+                    if (t < tEnd) clap(ctx, buses.drum, t, 0.5 + e*0.3);
+                });
+                if (e > 0.6 && rBool(0.4)) rimshot(ctx, buses.drum, t0 + beat * rF(1.5, 3.5), 0.35);
+            }
+
+            // Hats (tight 16th)
+            for (let s = 0; s < 16; s++) {
+                const t = t0 + s * (barLen / 16);
+                if (t < durSec && rBool(0.5 + e*0.3)) hihat(ctx, buses.drum, t, 0.12 + e*0.1, false);
+            }
+
+            // Distorted saw bass
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (sec.name !== 'intro') {
+                sawBass(ctx, buses.bass, t0, bassFreq, beat * 0.9, 0.5 + e*0.3);
+                if (e > 0.6 && rBool(0.4)) {
+                    sawBass(ctx, buses.bass, t0 + beat*2, bassFreq * 0.5, beat * 0.45, 0.3 + e*0.2);
+                }
+            }
+
+            // Sawtooth lead melody (dark minor)
+            if (sec.name !== 'intro' && e > 0.4) {
+                const leadNotes = [0,2,3,5,3,2,0,7].map((d,i) =>
+                    midi2f(scaleNote(root, deg + d, scale, i < 4 ? 1 : 2))
+                );
+                const chosen = leadNotes.slice(0, e > 0.7 ? 8 : 4);
+                arpRun(ctx, buses.lead, t0, barLen, chosen, 0.22 + e*0.18, 'sawtooth');
+            }
+
+            // Aggressive stabs
+            if (sec.name !== 'intro' && sec.name !== 'break' && e > 0.5) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+7]);
+                [1, 3].forEach(b => {
+                    if (rBool(0.5)) stabChord(ctx, buses.pad, t0 + b*beat + beat*0.5, chFreqs, beat*0.35, 0.3 + e*0.2);
+                });
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1) {
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+            }
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
+                crash(ctx, buses.perc, t0, 0.5);
+            }
+        }
+    }
+};
+
+// --------------------------------------------------
+// D&B — steppy breakbeat, fast, bassline
+// --------------------------------------------------
+const genreDnb = {
+    label: 'D&B',
+    desc: 'Ступінчастий breakbeat, мексикансько-швидкий бас',
+    bpmRange: [168, 180],
+    scale: 'dorian',
+    accent: '#ff8800',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.dorian;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('dorian');
+
+        // D&B breakbeat patterns (various)
+        const breakPatterns = [
+            { kicks: [0, 1.5, 2.25, 3], snares: [0.75, 1.75, 2.75, 3.75] },
+            { kicks: [0, 0.5, 2, 2.75], snares: [0.25, 1, 2.5, 3.5] },
+            { kicks: [0, 1, 2, 2.5, 3.25], snares: [0.5, 1.5, 3, 3.75] },
+            { kicks: [0, 0.75, 1.5, 2.25, 3, 3.75], snares: [1, 2, 3, 3.5] },
+        ];
+        const patIdx = rI(0, breakPatterns.length - 1);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // Breakbeat
+            const pat = breakPatterns[(patIdx + Math.floor(bar / 4)) % breakPatterns.length];
+            if (sec.name === 'intro') {
+                kick(ctx, buses.drum, t0, 0.45 + e*0.25, 76, true);
+                snare(ctx, buses.drum, t0 + beat*2, 0.45 + e*0.2, true);
+            } else {
+                pat.kicks.forEach(b => {
+                    const t = t0 + b * beat;
+                    if (t < tEnd) kick(ctx, buses.drum, t, 0.5 + e*0.3, 76, true);
+                });
+                pat.snares.forEach(b => {
+                    const t = t0 + b * beat;
+                    if (t < tEnd) snare(ctx, buses.drum, t, 0.4 + e*0.25, true);
+                });
+            }
+
+            // Hats (16ths with ghost notes)
+            for (let s = 0; s < 16; s++) {
+                const t = t0 + s * (barLen / 16);
+                if (t < durSec && rBool(0.6 + e*0.25)) {
+                    hihat(ctx, buses.drum, t, rBool(0.7) ? 0.08 + e*0.08 : 0.03, false);
+                }
+            }
+
+            // Tambourine (rhythmic texture)
+            if (e > 0.4) {
+                for (let s = 0; s < 8; s++) {
+                    if (rBool(0.25)) tambourine(ctx, buses.drum, t0 + s * (barLen/8), 0.15 + e*0.1);
+                }
+            }
+
+            // Rollin bass
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (sec.name !== 'intro') {
+                const bassBeats = e > 0.65 ? [0, 0.5, 1, 1.75, 2, 2.5, 3, 3.5] : [0, 1, 2, 3];
+                bassBeats.forEach(b => {
+                    const t = t0 + b*beat;
+                    if (t < durSec && rBool(0.75)) {
+                        sawBass(ctx, buses.bass, t, bassFreq * (1 + rF(-0.008, 0.008)), beat*0.35, 0.4 + e*0.3);
+                    }
+                });
+            }
+
+            // Pads (light, dorian colour)
+            if (sec.name !== 'intro' && e > 0.35) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+6]);
+                padChord(ctx, buses.pad, t0, barLen*0.9, chFreqs, 0.08 + e*0.08, 'sine');
+            }
+
+            // Rollin lead arp
+            if (sec.name !== 'intro' && sec.name !== 'break' && e > 0.45) {
+                const steps = e > 0.7 ? 12 : 8;
+                const arpNotes = [];
+                for (let i = 0; i < steps; i++) {
+                    const d = deg + [0,2,3,5,7,7,9,10,10,7,5,3][i % 12];
+                    arpNotes.push(midi2f(scaleNote(root, d, scale, i < 6 ? 1 : 2)));
+                }
+                arpRun(ctx, buses.lead, t0, barLen, arpNotes, 0.15 + e*0.12, 'triangle');
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1) {
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+            }
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
+                crash(ctx, buses.perc, t0, 0.45);
+            }
+        }
+    }
+};
+
+// --------------------------------------------------
+// EDM — supersaw drops, euphoric
+// --------------------------------------------------
+const genreEdm = {
+    label: 'EDM',
+    desc: 'Supersaw drops, еуфорічний підйом, великий drop',
+    bpmRange: [128, 135],
+    scale: 'major',
+    accent: '#00eeff',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.major;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('major');
+        const rev = createReverb(ctx, 0.22, 2.0);
+        buses.pad.connect(rev.input);
+        rev.output.connect(bus.master);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+            const chFreqs = chordFreqs(root, scale, [deg, deg+2, deg+4, deg+7]);
+
+            const isDrop = sec.name==='drop1' || sec.name==='drop2' || sec.name==='drop3';
+            const isRise = sec.name==='rise1' || sec.name==='rise2' || sec.name==='rise3';
+
+            // 4-on-floor (drops only) OR buildup kick
+            if (isDrop) {
+                for (let b = 0; b < 4; b++) {
+                    const t = t0 + b * beat;
+                    if (t < tEnd) {
+                        kick(ctx, buses.drum, t, 0.6 + e*0.3, 84, true);
+                        sidechain(buses.bassDuck.gain, t, 0.4, beat*0.55);
+                        sidechain(buses.padDuck.gain, t, 0.35, beat*0.6);
+                    }
+                }
+                [1,3].forEach(b => {
+                    const t = t0 + b*beat;
+                    if (t < tEnd) clap(ctx, buses.drum, t, 0.5 + e*0.2);
+                });
+                // Super hihat
+                for (let s = 0; s < 16; s++) {
+                    const t = t0 + s * (barLen/16);
+                    if (t < durSec && rBool(0.65)) hihat(ctx, buses.drum, t, 0.12 + e*0.1, s%4===3);
+                }
+            } else if (isRise) {
+                // Riseling kick (every 2 then every beat at end)
+                const rBar = bar - sec.from;
+                const rLen = sec.to - sec.from;
+                const density = rBar / Math.max(1, rLen);
+                const numKicks = Math.floor(1 + density * 3);
+                for (let b = 0; b < numKicks; b++) {
+                    const t = t0 + b * (barLen / numKicks);
+                    if (t < tEnd) kick(ctx, buses.drum, t, 0.35 + density*0.3, 82, false);
+                }
+                for (let s = 0; s < 16; s++) {
+                    const t = t0 + s * (barLen/16);
+                    if (t < durSec && rBool(0.3 + density*0.5)) hihat(ctx, buses.drum, t, 0.08 + density*0.12);
+                }
+            }
+
+            // SUPERSAW on drops
+            if (isDrop && e > 0.55) {
+                superSaw(ctx, buses.pad, t0, chFreqs, barLen, 0.18 + e*0.12);
+            } else if (!isDrop && e > 0.3) {
+                padChord(ctx, buses.pad, t0, barLen*0.95, chFreqs, 0.1 + e*0.08, 'sine');
+            }
+
+            // Sub bass on drops
+            if (isDrop) {
+                const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+                for (let b = 0; b < 4; b++) {
+                    const t = t0 + b*beat;
+                    if (t < tEnd) subBass(ctx, buses.bass, t, bassFreq, beat*0.9, 0.55 + e*0.3);
+                }
+            }
+
+            // Euphoric lead melody on drops
+            if (isDrop && e > 0.6) {
+                const euphoricDegrees = [0,2,4,7,9,7,4,2, 0,4,7,9,11,9,7,4];
+                const steps = e > 0.8 ? 16 : 8;
+                const notes = euphoricDegrees.slice(0, steps).map(d =>
+                    midi2f(scaleNote(root, deg + d, scale, 1))
+                );
+                arpRun(ctx, buses.lead, t0, barLen, notes, 0.22 + e*0.18, 'sawtooth');
+            }
+
+            // Riser
+            if (isRise && bar === sec.to-1) noiseRiser(ctx, buses.perc, t0, barLen, 0.45);
+            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.55);
+        }
+    }
+};
+
+// --------------------------------------------------
+// FUNK — slap bass, brass, groove
+// --------------------------------------------------
+const genrefunk = {
+    label: 'Funk',
+    desc: 'Slap-bass, brass stabs, groove шестнадцятими',
+    bpmRange: [100, 112],
+    scale: 'dorian',
+    accent: '#ffcc00',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.dorian;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('dorian');
+        const semiB = beat * 0.25; // 16th note
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // Kick (2 & 4 but funky)
+            const funkKicks = sec.name === 'intro'
+                ? [0, 2]
+                : [0, 0.25, 1.5, 2, 2.75, 3.5].filter(() => rBool(0.75));
+            funkKicks.forEach(b => {
+                const t = t0 + b*beat;
+                if (t < tEnd) kick(ctx, buses.drum, t, 0.5 + e*0.3, 75, false);
+            });
+
+            // Snare 2 & 4
+            if (sec.name !== 'intro') {
+                [1, 3].forEach(b => {
+                    snare(ctx, buses.drum, t0 + b*beat, 0.5 + e*0.25, false);
+                });
+                // Ghost snares
+                if (e > 0.5) {
+                    const ghosts = [0.25, 0.5, 1.5, 2.5, 3.25].filter(() => rBool(0.4));
+                    ghosts.forEach(b => {
+                        const t = t0 + b*beat;
+                        if (t < tEnd) snare(ctx, buses.drum, t, 0.12 + e*0.1, false);
+                    });
+                }
+            }
+
+            // Hats 16ths with swing
+            for (let s = 0; s < 16; s++) {
+                const swing = (s % 2 === 1) ? 0.022 : 0;
+                const t = t0 + s * semiB + swing;
+                if (t < durSec && rBool(0.65 + e*0.2)) {
+                    hihat(ctx, buses.drum, t, 0.10 + e*0.08, s%4===3 && rBool(0.3));
+                }
+            }
+            // Tambourine — менша щільність для запобігання фрізів
+            if (e > 0.4) {
+                const tambSteps = e > 0.7 ? 6 : 4;
+                for (let s = 0; s < tambSteps; s++) {
+                    if (rBool(0.4)) tambourine(ctx, buses.drum, t0 + s*(barLen/tambSteps), 0.12 + e*0.1);
+                }
+            }
+
+            // Slap bass (16th grooves) — обмежуємо максимальну кількість нод
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            const funkBassNotes = [0, 0.25, 0.5, 1, 1.5, 1.75, 2, 2.5, 3, 3.25, 3.75];
+            if (sec.name !== 'intro') {
+                let bassNodeCount = 0;
+                const maxBassNodes = e > 0.7 ? 7 : 5;
+                funkBassNotes.forEach(b => {
+                    if (bassNodeCount >= maxBassNodes) return;
+                    if (rBool(0.55)) {
+                        const t = t0 + b*beat;
+                        const octUp = rBool(0.15);
+                        if (t < tEnd) {
+                            slapBass(ctx, buses.bass, t, bassFreq * (octUp ? 2 : 1), 0.5 + e*0.3);
+                            bassNodeCount++;
+                        }
+                    }
+                });
+            }
+
+            // Brass stabs (offbeat)
+            if (sec.name !== 'intro' && e > 0.4) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+6]);
+                const stabPat = e > 0.65 ? [0.75, 1.5, 2.25, 3, 3.75] : [0.75, 2.25];
+                stabPat.filter(() => rBool(0.65)).forEach(b => {
+                    const t = t0 + b*beat;
+                    if (t < tEnd) {
+                        brassNote(ctx, buses.pad, t, chFreqs[0], beat*0.3, 0.3 + e*0.2);
+                        if (rBool(0.5)) brassNote(ctx, buses.pad, t, chFreqs[1], beat*0.3, 0.2 + e*0.15);
+                    }
+                });
+            }
+
+            // Wah-ish lead
+            if (sec.name !== 'intro' && sec.name !== 'break' && e > 0.5) {
+                const melNotes = [0,0,3,5,5,3,7,7].map(d =>
+                    midi2f(scaleNote(root, deg+d, scale, 1))
+                );
+                arpRun(ctx, buses.lead, t0, barLen, melNotes, 0.2 + e*0.15, 'triangle');
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.3);
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from)
+                crash(ctx, buses.perc, t0, 0.4);
+        }
+    }
+};
+
+// --------------------------------------------------
+// SYNTHWAVE — detuned leads, dark 80s vibe, upbeat
+// --------------------------------------------------
+const genreSynthwave = {
+    label: 'Synthwave',
+    desc: 'Detuned sawtooth, 80s drum machine, неоновий',
+    bpmRange: [100, 115],
+    scale: 'mixolydian',
+    accent: '#cc44ff',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.mixolydian;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('minor');
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // 80s drum machine kick (on 1 and 3)
+            [0, 2].forEach(b => {
+                const t = t0 + b*beat;
+                if (t < tEnd) kick(ctx, buses.drum, t, 0.55 + e*0.25, 74, false);
+            });
+            if (e > 0.55) kick(ctx, buses.drum, t0 + beat*3.5, 0.4, 70, false);
+            // Rimshot on 2&4 (vintage)
+            if (sec.name !== 'intro') {
+                [1, 3].forEach(b => rimshot(ctx, buses.drum, t0 + b*beat, 0.4 + e*0.2));
+            }
+
+            // 8th hats
+            for (let s = 0; s < 8; s++) {
+                const t = t0 + s * (barLen/8);
+                if (t < durSec && rBool(0.7)) hihat(ctx, buses.drum, t, 0.12 + e*0.09, s%4===3);
+            }
+
+            // Synth bass (saw)
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (sec.name !== 'intro') {
+                sawBass(ctx, buses.bass, t0, bassFreq, beat*1.8, 0.5 + e*0.3);
+                if (e > 0.5 && rBool(0.5)) {
+                    sawBass(ctx, buses.bass, t0+beat*2, bassFreq * 0.75, beat*0.9, 0.3 + e*0.2);
+                }
+            }
+
+            // Pad (detuned)
+            if (e > 0.3) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+2, deg+4, deg+6]);
+                padChord(ctx, buses.pad, t0, barLen, chFreqs, 0.1 + e*0.1, 'sawtooth');
+            }
+
+            // Lead (detuned sawtooth melody — iconic synthwave)
+            if (sec.name !== 'intro' && e > 0.4) {
+                const melPat = [0,4,7,7,9,7,4,0, 2,5,9,11,9,5,2,0];
+                const steps = e > 0.7 ? 16 : 8;
+                const notes = melPat.slice(0, steps).map(d =>
+                    midi2f(scaleNote(root, deg+d, scale, 1))
+                );
+                const stepDur = barLen / steps;
+                notes.forEach((f, i) => {
+                    const t = t0 + i*stepDur;
+                    if (t < tEnd) sawLead(ctx, buses.lead, t, f, stepDur*0.85, 0.2 + e*0.18);
+                });
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.35);
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from)
+                crash(ctx, buses.perc, t0, 0.45);
+        }
+    }
+};
+
+// --------------------------------------------------
+// UPLIFT — happy, piano, bells, major, inspirational
+// --------------------------------------------------
+const genreUplift = {
+    label: 'Uplift',
+    desc: 'Піаніно, дзвіночки, натхненний підйом',
+    bpmRange: [120, 130],
+    scale: 'major',
+    accent: '#ffaa00',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.major;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('major');
+        const rev = createReverb(ctx, 0.25, 1.5);
+        buses.lead.connect(rev.input);
+        rev.output.connect(bus.master);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+            const chFreqs = chordFreqs(root, scale, [deg, deg+2, deg+4, deg+7]);
+
+            // Light kick 4-on-floor
+            for (let b = 0; b < 4; b++) {
+                if (sec.name === 'intro' && b % 2 !== 0) continue;
+                const t = t0 + b*beat;
+                if (t < tEnd) {
+                    kick(ctx, buses.drum, t, 0.4 + e*0.3, 80, false);
+                    if (e > 0.4) sidechain(buses.padDuck.gain, t, 0.15, beat*0.8);
+                }
+            }
+
+            // Snare + clap
+            if (sec.name !== 'intro') {
+                [1,3].forEach(b => {
+                    snare(ctx, buses.drum, t0+b*beat, 0.4 + e*0.2, false);
+                });
+                if (e > 0.6) {
+                    [1,3].forEach(b => clap(ctx, buses.drum, t0+b*beat+beat*0.5, 0.25 + e*0.15));
+                }
+            }
+
+            // Hats
+            const hatDiv = e > 0.7 ? 4 : 2;
+            for (let s = 0; s < hatDiv*4; s++) {
+                const t = t0 + s*(barLen/(hatDiv*4));
+                if (t < durSec && rBool(0.5 + e*0.3)) hihat(ctx, buses.drum, t, 0.1 + e*0.08);
+            }
+
+            // Piano chord stabs (bright)
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            subBass(ctx, buses.bass, t0, bassFreq, beat*1.5, 0.4 + e*0.3);
+            if (e > 0.5) subBass(ctx, buses.bass, t0+beat*2, bassFreq, beat*1.5, 0.3 + e*0.2);
+
+            // Piano / Pad
+            if (e > 0.25) {
+                padChord(ctx, buses.pad, t0, barLen*0.9, chFreqs, 0.12 + e*0.1, 'triangle');
+            }
+
+            // Piano plucks (staccato)
+            if (sec.name !== 'intro' && e > 0.4) {
+                const pluckPat = [0, 0.5, 1, 1.5, 2, 2.75, 3, 3.5].filter(() => rBool(0.6));
+                pluckPat.forEach(b => {
+                    const t = t0 + b*beat;
+                    const noteD = deg + rPick([0,2,4,7,9]);
+                    const f = midi2f(scaleNote(root, noteD, scale, 1));
+                    if (t < tEnd) pluckNote(ctx, buses.lead, t, f, beat*0.4, 0.25 + e*0.2);
+                });
+            }
+
+            // Bell melody (high, bright)
+            if (sec.name !== 'intro' && e > 0.5) {
+                const belPat = [0,4,7,9,11,9,7,4].map(d =>
+                    midi2f(scaleNote(root, deg+d, scale, 2))
+                );
+                const steps = e > 0.7 ? 8 : 4;
+                belPat.slice(0, steps).forEach((f, i) => {
+                    const t = t0 + i*(barLen/steps);
+                    if (t < durSec && rBool(0.65)) bellNote(ctx, buses.lead, t, f, beat*0.4, 0.2 + e*0.18);
+                });
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.3);
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
+                crash(ctx, buses.perc, t0, 0.4);
+                bellNote(ctx, buses.lead, t0+beat*0.25, midi2f(scaleNote(root, deg+14, scale, 2)), beat, 0.4);
+            }
+        }
+    }
+};
+
+// --------------------------------------------------
+// DUBSTEP-lite — wobble bass, half-time, heavy
+// --------------------------------------------------
+const genreDubstep = {
+    label: 'Dubstep',
+    desc: 'Wobble bass, half-time beat, максимальний drop',
+    bpmRange: [138, 145],
+    scale: 'minor',
+    accent: '#00ff88',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.minor;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('minor');
+
+        // ---- Різноманітність Dubstep ----
+        const kickPatterns = [
+            [0, 1.5, 2, 3.25],
+            [0, 1.75, 2.5, 3.5],
+            [0, 0.75, 2, 3],
+            [0, 1.25, 2, 2.75, 3.75],
+        ];
+        const chosenKickPat = rPick(kickPatterns);
+        const leadPatterns = [
+            [0,3,5,7,5,3,0,7],
+            [0,5,7,3,10,7,5,0],
+            [0,3,7,10,7,5,3,0],
+            [0,7,5,3,5,7,10,7],
+            [0,2,5,7,5,3,0,5],
+        ];
+        const chosenLeadPat = rPick(leadPatterns);
+        const wobbleWaveType = rPick(['sawtooth', 'square', 'sawtooth']);
+        const baseWobRate = rPick([2, 3, 4, 6, 8]);
+        // -----------------------------------
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            const isDrop = sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3';
+
+            // Half-time kick — різноманітні патерни
+            const kickPat = isDrop ? chosenKickPat : (rBool(0.4) ? [0, 2] : [0, 1.5, 3]);
+            kickPat.forEach(b => {
+                const t = t0 + b*beat;
+                if (t < tEnd) {
+                    kick(ctx, buses.drum, t, 0.6 + e*0.3, 72, true);
+                    sidechain(buses.bassDuck.gain, t, 0.25, beat*0.8);
+                }
+            });
+
+            // Snare on 3 (half-time)
+            if (sec.name !== 'intro') {
+                snare(ctx, buses.drum, t0+beat*2, 0.55 + e*0.3, false);
+                if (isDrop && e > 0.6) snare(ctx, buses.drum, t0+beat*3.5, 0.3 + e*0.2, false);
+            }
+
+            // Hats
+            for (let s = 0; s < (isDrop ? 16 : 8); s++) {
+                const t = t0 + s * (barLen / (isDrop ? 16 : 8));
+                if (t < durSec && rBool(0.55)) hihat(ctx, buses.drum, t, 0.1 + e*0.1, s%8===7);
+            }
+
+            // Wobble bass — унікальна форма хвилі і різна швидкість кожного треку
+            if (sec.name !== 'intro') {
+                const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+                // wobRate змінюється між секціями для динаміки
+                const wobRate = isDrop
+                    ? (bar % 2 === 0 ? baseWobRate : baseWobRate * 2)
+                    : Math.max(1, baseWobRate * 0.5);
+                wobbleBass(ctx, buses.bass, t0, bassFreq, barLen*0.95, 0.5 + e*0.35, wobRate, wobbleWaveType);
+                // Іноді octave sub на drop
+                if (isDrop && e > 0.8 && rBool(0.35)) {
+                    wobbleBass(ctx, buses.bass, t0, bassFreq * 0.5, barLen*0.45, 0.25 + e*0.15, wobRate * 2, 'sine');
+                }
+            }
+
+            // Pads
+            if (e > 0.3) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+7]);
+                padChord(ctx, buses.pad, t0, barLen*0.85, chFreqs, 0.08 + e*0.08, 'sawtooth');
+            }
+
+            // Screech lead on drops — різноманітні паттерни
+            if (isDrop && e > 0.55) {
+                const leadNotes = chosenLeadPat.map(d =>
+                    midi2f(scaleNote(root, deg+d, scale, 1))
+                );
+                const steps = e > 0.75 ? 8 : 4;
+                arpRun(ctx, buses.lead, t0, barLen, leadNotes.slice(0, steps), 0.2 + e*0.18, wobbleWaveType);
+                // Другий гармонічний шар на великому drop
+                if (e > 0.85 && rBool(0.4)) {
+                    const harmNotes = chosenLeadPat.map(d =>
+                        midi2f(scaleNote(root, deg+d+4, scale, 1))
+                    );
+                    arpRun(ctx, buses.lead, t0 + beat*0.5, barLen - beat*0.5, harmNotes.slice(0, 4), 0.1 + e*0.1, 'sawtooth');
+                }
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.45);
+            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.55);
+        }
+    }
+};
+
+// --------------------------------------------------
+// PHRYGIAN FLAMENCO-EDM — exotic, aggressive, fire
+// --------------------------------------------------
+const genreFlam = {
+    label: 'Fire',
+    desc: 'Фрігійський лад, фламенко-EDM, вогонь',
+    bpmRange: [132, 142],
+    scale: 'phrygian',
+    accent: '#ff4400',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.phrygian;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('phrygian');
+
+        // Reverb для Lead (іспанський простір)
+        const rev = createReverb(ctx, 0.20, 1.2);
+        buses.lead.connect(rev.input);
+        rev.output.connect(bus.master);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+
+            // Aggressive kick (off-grid flamenco feel)
+            const kickPat = sec.name === 'intro'
+                ? [0, 2, 3]
+                : [0, 0.5, 1.75, 2, 2.5, 3, 3.75].filter(() => rBool(0.65 + e*0.2));
+            kickPat.forEach(b => {
+                const t = t0 + b*beat;
+                if (t < tEnd) {
+                    kick(ctx, buses.drum, t, 0.55 + e*0.3, 77, true);
+                    sidechain(buses.bassDuck.gain, t, 0.2, beat*0.4);
+                }
+            });
+
+            // Clap/snare accents
+            if (sec.name !== 'intro') {
+                [1, 2.5, 3.5].filter(() => rBool(0.7)).forEach(b => {
+                    const t = t0 + b*beat;
+                    if (t < tEnd) {
+                        rBool(0.5)
+                            ? snare(ctx, buses.drum, t, 0.45 + e*0.25, true)
+                            : clap(ctx, buses.drum, t, 0.4 + e*0.2);
+                    }
+                });
+            }
+
+            // Tambourine (flamenco texture) — обмежено для запобігання фрізів
+            const tambCount = e > 0.7 ? 6 : 4;
+            for (let s = 0; s < tambCount; s++) {
+                const t = t0 + s*(barLen/tambCount);
+                if (t < durSec && rBool(0.45 + e*0.2)) tambourine(ctx, buses.drum, t, 0.15 + e*0.1);
+            }
+
+            // Hats — 8th notes замість 16ths в intro/break, 16ths тільки на drop
+            const hatSteps = (e > 0.65) ? 16 : 8;
+            for (let s = 0; s < hatSteps; s++) {
+                const t = t0 + s*(barLen/hatSteps);
+                if (t < durSec && rBool(0.5 + e*0.2)) hihat(ctx, buses.drum, t, 0.1 + e*0.07);
+            }
+
+            // Saw bass (dark phrygian)
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (sec.name !== 'intro') {
+                sawBass(ctx, buses.bass, t0, bassFreq, beat*1.5, 0.5 + e*0.3);
+                if (rBool(0.45)) sawBass(ctx, buses.bass, t0+beat*2, bassFreq*1.5, beat, 0.3 + e*0.2);
+            }
+
+            // Phrygian stab chords — лише 3 ноти замість 4, менша щільність
+            if (e > 0.4 && sec.name !== 'intro') {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+1, deg+4]);
+                // Максимум 3 стаби на такт щоб не перевантажувати
+                const stabPool = [0, 0.75, 1.5, 2.25, 3.0];
+                const maxStabs = e > 0.7 ? 4 : 2;
+                let stabCount = 0;
+                stabPool.forEach(b => {
+                    if (stabCount >= maxStabs) return;
+                    if (rBool(0.5 + e*0.15)) {
+                        const t = t0 + b*beat;
+                        if (t < tEnd) { stabChord(ctx, buses.pad, t, chFreqs, beat*0.35, 0.25 + e*0.2); stabCount++; }
+                    }
+                });
+            }
+
+            // Exotic lead (square + phrygian run) — використовуємо arpRun замість індивідуальних осциляторів
+            if (sec.name !== 'intro' && sec.name !== 'break' && e > 0.4) {
+                const melPat = [0,1,3,4,5,3,1,0, 7,8,10,12,10,8,7,5];
+                const steps = e > 0.7 ? 8 : 4;
+                const notes = melPat.slice(0, steps).map(d =>
+                    midi2f(scaleNote(root, deg+d, scale, 1))
+                );
+                arpRun(ctx, buses.lead, t0, barLen, notes, 0.22 + e*0.18, 'square');
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+            if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
+                crash(ctx, buses.perc, t0, 0.5);
+                // SuperSaw chord hit на вхід drop — вогняний ефект
+                const dropFreqs = chordFreqs(root, scale, [deg, deg+1, deg+5]);
+                superSaw(ctx, buses.pad, t0, dropFreqs, beat*0.5, 0.25 + e*0.15);
+            }
+        }
+    }
+};
+
+// ============================================================
+// ЖАНР-РЕЄСТР
+// ============================================================
+const GENRES = {
+    uplift:    genreUplift,
+    house:     genreHouse,
+    electro:   genreElectro,
+    synthwave: genreSynthwave,
+    dnb:       genreDnb,
+    edm:       genreEdm,
+    funk:      genrefunk,
+    dubstep:   genreDubstep,
+    fire:      genreFlam,
+};
+
+// ============================================================
+// 10. ЗБІРКА ТРЕКУ
+// ============================================================
+function buildTrack(ctx, dest, params, scheduleOffset) {
+    const genreDef = GENRES[params.genre];
+    const beat = 60 / params.bpm;
+    const root = KEY_ROOTS[params.key];
+    const duration = params.durationSec;
+    const tOff = scheduleOffset || 0; // зміщення планування всіх нот
+
+    const { master, out } = buildMaster(ctx, dest);
+    const buses = buildBus(ctx, master);
+
+    genreDef.build(ctx, { master }, buses, root, duration, beat, { buildMode: params.buildMode, tOff });
+
+    // Envelope — зсунутий на scheduleOffset
+    const introLen = Math.min(0.8, duration * 0.04);
+    const outroLen = Math.min(1.8, duration * 0.10);
+    out.gain.cancelScheduledValues(0);
+    out.gain.setValueAtTime(0.0001, tOff);
+    out.gain.exponentialRampToValueAtTime(0.9, tOff + introLen);
+    if (duration - outroLen > introLen) out.gain.setValueAtTime(0.9, tOff + duration - outroLen);
+    out.gain.exponentialRampToValueAtTime(0.0001, tOff + duration + 0.05);
+
+    return master;
+}
+
+// ============================================================
+// 11. UI
+// ============================================================
+const $ = id => document.getElementById(id);
+const genreGrid = $('genreGrid');
+const durRange = $('dur'), durVal = $('durVal');
+const bpmSel = $('bpmMode'), buildSel = $('buildMode');
+const playBtn = $('playBtn'), stopBtn = $('stopBtn'), exportBtn = $('exportBtn');
+const statusText = $('statusText'), recDot = $('recDot');
+const timeText = $('timeText'), totalText = $('totalText');
+const exportProgress = $('exportProgress');
+const scopeCanvas = $('scope'), scopeCtx2d = scopeCanvas.getContext('2d');
+const seedLabel = $('seedLabel');
+const meterFill = $('meterFill');
+
+let selectedGenre = 'uplift';
+
+function renderGrid() {
+    genreGrid.innerHTML = '';
+    Object.entries(GENRES).forEach(([key, def]) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'genre-chip' + (key === selectedGenre ? ' active' : '');
+        chip.innerHTML = `<div class="name">${def.label}</div><div class="desc">${def.desc}</div>`;
+        chip.addEventListener('click', () => { selectedGenre = key; renderGrid(); });
+        genreGrid.appendChild(chip);
+    });
+}
+renderGrid();
+
+durRange.addEventListener('input', () => {
+    durVal.textContent = durRange.value + ' с';
+    totalText.textContent = fmtTime(+durRange.value);
+});
+
+function fmtTime(s) {
+    const m = Math.floor(s/60), sec = Math.floor(s%60);
+    return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+}
+
+function getParams() {
+    const def = GENRES[selectedGenre];
+    let bpm = rI(def.bpmRange[0], def.bpmRange[1]);
+    if (bpmSel.value === 'slower') bpm = Math.round(bpm * 0.85);
+    if (bpmSel.value === 'faster') bpm = Math.round(bpm * 1.15);
+    return {
+        genre: selectedGenre,
+        bpm,
+        key: rPick(KEY_LIST),
+        durationSec: +durRange.value,
+        buildMode: buildSel.value
+    };
+}
+
+function newSeed() {
+    return (Date.now() % 1e9) ^ (Math.floor(Math.random()*1e9)) ^ (Math.floor(Math.random()*1e9) << 1);
+}
+
+let liveCtx = null, analyser = null, playStartTime = 0, playDuration = 0, rafId = null, stopTimer = null;
+let currentSeed = null, lastParams = null;
+
+function drawScope() {
+    if (!analyser) return;
+    const bufLen = analyser.fftSize;
+    const data = new Uint8Array(bufLen);
+    analyser.getByteTimeDomainData(data);
+    const w = scopeCanvas.width, h = scopeCanvas.height;
+    scopeCtx2d.fillStyle = '#000';
+    scopeCtx2d.fillRect(0, 0, w, h);
+    scopeCtx2d.strokeStyle = '#ff3d2e';
+    scopeCtx2d.lineWidth = 2;
+    scopeCtx2d.beginPath();
+    const slice = w / bufLen;
+    let x = 0, peak = 0;
+    for (let i = 0; i < bufLen; i++) {
+        const v = data[i] / 128.0;
+        peak = Math.max(peak, Math.abs(v-1));
+        const y = (v * h) / 2;
+        if (i === 0) scopeCtx2d.moveTo(x, y);
+        else scopeCtx2d.lineTo(x, y);
+        x += slice;
+    }
+    scopeCtx2d.stroke();
+    meterFill.style.width = Math.min(100, peak*110) + '%';
+    // Відображаємо час з урахуванням scheduleOffset
+    const elapsed = Math.max(0, liveCtx.currentTime - playStartTime);
+    timeText.textContent = fmtTime(Math.min(elapsed, playDuration));
+    rafId = requestAnimationFrame(drawScope);
+}
+
+function clearScope() {
+    const w = scopeCanvas.width, h = scopeCanvas.height;
+    scopeCtx2d.fillStyle = '#000';
+    scopeCtx2d.fillRect(0,0,w,h);
+    scopeCtx2d.strokeStyle = '#33323a';
+    scopeCtx2d.lineWidth = 1;
+    scopeCtx2d.beginPath();
+    scopeCtx2d.moveTo(0, h/2);
+    scopeCtx2d.lineTo(w, h/2);
+    scopeCtx2d.stroke();
+    meterFill.style.width = '0%';
+}
+clearScope();
+
+async function startPlayback() {
+    stopPlayback();
+    setCtrl(false);
+    currentSeed = newSeed();
+    rng = mulberry32(currentSeed);
+    noiseCache.clear();
+    seedLabel.textContent = '#' + currentSeed + ' · ' + GENRES[selectedGenre].label;
+    liveCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // Обов'язково відновлюємо контекст (автополітика браузерів)
+    if (liveCtx.state === 'suspended') {
+        await liveCtx.resume();
+    }
+    analyser = liveCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.connect(liveCtx.destination);
+    const params = getParams();
+    lastParams = params;
+    playDuration = params.durationSec;
+    totalText.textContent = fmtTime(playDuration);
+    statusText.textContent = 'Генерація · ' + GENRES[params.genre].label;
+    recDot.classList.add('live');
+    playBtn.textContent = '↻ Перегенерувати';
+    playBtn.classList.add('playing');
+    stopBtn.disabled = false;
+    playBtn.disabled = false;
+
+    // Невелика затримка щоб UI встиг оновитись і AudioContext стабілізувався
+    // Плануємо трек з offsetом від поточного часу щоб всі ноди гарантовано стартували
+    await new Promise(r => setTimeout(r, 80));
+    const scheduleOffset = liveCtx.currentTime + 0.15;
+    buildTrack(liveCtx, analyser, params, scheduleOffset);
+    playStartTime = scheduleOffset;
+    statusText.textContent = 'Відтворення · ' + GENRES[params.genre].label;
+    drawScope();
+    stopTimer = setTimeout(() => stopPlayback(), (playDuration + 0.15) * 1000 + 600);
+}
+
+function stopPlayback() {
+    if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (liveCtx) { try { liveCtx.close(); } catch(_){} liveCtx = null; }
+    analyser = null;
+    statusText.textContent = 'Зупинено';
+    recDot.classList.remove('live');
+    playBtn.textContent = '▶ Згенерувати і відтворити';
+    playBtn.classList.remove('playing');
+    stopBtn.disabled = true;
+    timeText.textContent = '00:00';
+    setCtrl(true);
+    clearScope();
+}
+
+function setCtrl(en) { exportBtn.disabled = !en; }
+
+playBtn.addEventListener('click', startPlayback);
+stopBtn.addEventListener('click', stopPlayback);
+
+async function renderOffline(params, seed) {
+    rng = mulberry32(seed);
+    noiseCache.clear();
+    const sampleRate = 48000;
+    const length = Math.ceil(sampleRate * (params.durationSec + 0.6));
+    const offCtx = new OfflineAudioContext(2, length, sampleRate);
+    buildTrack(offCtx, offCtx.destination, params);
+    return await offCtx.startRendering();
+}
+
+function audioBufferToWav(buffer, bitMode) {
+    const numCh = buffer.numberOfChannels;
+    const sr = buffer.sampleRate;
+    const nf = buffer.length;
+    let bps, fmt;
+    if (bitMode === 'float32') { bps = 4; fmt = 3; } else { bps = 3; fmt = 1; }
+    const ba = numCh * bps;
+    const dataSize = nf * ba;
+    const ab = new ArrayBuffer(44 + dataSize);
+    const v = new DataView(ab);
+    const ws = (off, s) => { for (let i=0;i<s.length;i++) v.setUint8(off+i, s.charCodeAt(i)); };
+    ws(0,'RIFF'); v.setUint32(4, 36+dataSize, true);
+    ws(8,'WAVE'); ws(12,'fmt '); v.setUint32(16,16,true);
+    v.setUint16(20,fmt,true); v.setUint16(22,numCh,true);
+    v.setUint32(24,sr,true); v.setUint32(28,sr*ba,true);
+    v.setUint16(32,ba,true); v.setUint16(34,bps*8,true);
+    ws(36,'data'); v.setUint32(40,dataSize,true);
+    const ch = [];
+    for (let c=0;c<numCh;c++) ch.push(buffer.getChannelData(c));
+    let off2 = 44;
+    for (let i=0;i<nf;i++) {
+        for (let c=0;c<numCh;c++) {
+            const s = Math.max(-1,Math.min(1,ch[c][i]));
+            if (bitMode==='float32') { v.setFloat32(off2,s,true); off2+=4; }
+            else {
+                const n = Math.round(s*8388607);
+                v.setUint8(off2,n&0xff); v.setUint8(off2+1,(n>>8)&0xff); v.setUint8(off2+2,(n>>16)&0xff);
+                off2+=3;
+            }
+        }
+    }
+    return new Blob([ab], {type:'audio/wav'});
+}
+
+exportBtn.addEventListener('click', async () => {
+    exportBtn.disabled = true;
+    playBtn.disabled = true;
+    exportProgress.style.display = 'block';
+    exportProgress.value = 10;
+    statusText.textContent = 'Рендеринг файлу…';
+    try {
+        if (!lastParams || currentSeed === null) {
+            currentSeed = newSeed();
+            rng = mulberry32(currentSeed);
+            lastParams = getParams();
+            seedLabel.textContent = '#' + currentSeed + ' · ' + GENRES[selectedGenre].label;
+        }
+        exportProgress.value = 25;
+        const buf = await renderOffline(lastParams, currentSeed);
+        exportProgress.value = 75;
+        const blob = audioBufferToWav(buf, $('exportFormat').value);
+        exportProgress.value = 95;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+        a.href = url;
+        a.download = `drive-${lastParams.genre}-${lastParams.bpm}bpm-${currentSeed}-${stamp}.wav`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        exportProgress.value = 100;
+        statusText.textContent = 'Файл завантажено';
+    } catch(err) {
+        console.error(err);
+        statusText.textContent = 'Помилка: ' + err.message;
+    } finally {
+        setTimeout(() => { exportProgress.style.display = 'none'; exportProgress.value = 0; }, 1200);
+        exportBtn.disabled = false;
+        playBtn.disabled = false;
+    }
+});
+
+totalText.textContent = fmtTime(+durRange.value);
+})();
+</script>
+</body>
+</html>
