@@ -293,9 +293,9 @@
         </div>
         <progress id="exportProgress" value="0" max="100" style="display:none; margin-top:14px;"></progress>
         <p class="note">
-            <b>8 унікальних жанрів з різним синтезом:</b> кожен жанр має власні інструменти, гармонії, ударні патерни та ефекти.
-            Кожна генерація — новий seed, нова тональність, нова прогресія.<br>
-            Хаус: pump-bass + offbeat chord stabs. Electro: sawtooth leads. D&B: steppy breakbeat. EDM: supersaw drop. Funk: slap + brass. та інші!
+            <b>Унікальні жанри з різним синтезом:</b> кожен жанр має власні інструменти, гармонії, ударні патерни та ефекти.
+            Кожна генерація — новий seed, нова тональність, нова прогресія, новий варіант інструментовки.<br>
+            Хаус: pump-bass + offbeat chord stabs. Electro: sawtooth leads. D&B: steppy breakbeat. EDM: supersaw drop. Funk: slap + brass. Trap: 808-slides + hi-hat rolls. Hardstyle: reverse-bass euphoria. та інші!
         </p>
     </div>
 
@@ -348,6 +348,7 @@ const SCALES = {
     pentatonicMinor: [0,3,5,7,10],
     lydian:     [0,2,4,6,7,9,11],
     chromatic:  [0,1,2,3,4,5,6,7,8,9,10,11],
+    harmonicMinor: [0,2,3,5,7,8,11],
 };
 
 function midi2f(m) { return 440 * Math.pow(2, (m - 69) / 12); }
@@ -387,6 +388,10 @@ const PROG_POOLS = {
         [0,1,3,5],[0,3,1,5],[0,5,3,1],[0,1,5,3],[0,3,5,1],
         [0,5,1,3],[0,1,3,0],[0,3,0,5],[0,5,0,3],[0,0,1,5],
     ],
+    harmonicMinor: [
+        [0,3,6,7],[0,6,7,3],[0,3,4,7],[0,4,3,7],[0,7,3,6],
+        [0,6,3,7],[0,3,7,4],[0,4,7,3],[0,7,6,3],[0,3,6,4],
+    ],
 };
 
 function getProg(scaleName) {
@@ -419,14 +424,17 @@ function buildSections(totalBars, mode) {
     };
 
     const tmpl = templates[mode] || templates.normal;
-    let bars = tmpl.weights.map(w => Math.max(1, Math.round(w * totalBars)));
+    // Легкий random jitter на енергію та довжину секцій, щоб кожна генерація звучала інакше
+    const jitterE = tmpl.energies.map(e => Math.max(0.12, Math.min(1, e + rF(-0.06, 0.06))));
+    const jitterW = tmpl.weights.map(w => Math.max(0.01, w * rF(0.85, 1.18)));
+    let bars = jitterW.map(w => Math.max(1, Math.round(w * totalBars)));
     const sum = bars.reduce((a,b)=>a+b,0);
     bars[8] = Math.max(1, bars[8] + (totalBars - sum));
 
     let from = 0;
     const sections = [];
     for (let i = 0; i < tmpl.names.length; i++) {
-        sections.push({ name: tmpl.names[i], from, to: from + bars[i], energy: tmpl.energies[i] });
+        sections.push({ name: tmpl.names[i], from, to: from + bars[i], energy: jitterE[i] });
         from += bars[i];
     }
     sections[sections.length-1].to = totalBars;
@@ -683,6 +691,75 @@ function slapBass(ctx, bus, t, freq, vel) {
     osc.start(t); osc.stop(t+0.22);
 }
 
+function subSlide808(ctx, bus, t, freqStart, freqEnd, dur, vel) {
+    // 808 з ковзанням (slide) — характерно для трапу
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + dur * 0.6);
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.6) * 0.85);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.01);
+    g.gain.setValueAtTime(v, t + dur * 0.55);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t + dur + 0.02);
+}
+
+function reverseBass(ctx, bus, t, freq, dur, vel) {
+    // Reverse bass swell — hardstyle
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(freq*1.2, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*6, t+dur*0.92);
+    lp.Q.value = 1.5;
+    const g = ctx.createGain();
+    const v = Math.min(1,(vel||0.4)*0.6);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t+dur*0.85);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    osc.connect(lp); lp.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t+dur+0.02);
+}
+
+function hardKick(ctx, bus, t, vel, pitch) {
+    // Hardstyle "screech" kick — довший, з дисторшн-подібним пітч-envelope
+    const p = pitch || 60;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(p * 10, t);
+    osc.frequency.exponentialRampToValueAtTime(p * 0.5, t + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(p * 0.18, t + 0.22);
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = getDistortionCurve(28);
+    const g = ctx.createGain();
+    const v = Math.min(1, (vel||0.7)*0.95 + 0.05);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(v*0.45, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    osc.connect(shaper); shaper.connect(g); g.connect(bus);
+    osc.start(t); osc.stop(t + 0.35);
+}
+
+let _distCurves = {};
+function getDistortionCurve(amount) {
+    const key = amount;
+    if (_distCurves[key]) return _distCurves[key];
+    const n = 1024;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        const x = (i / (n-1)) * 2 - 1;
+        curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+    }
+    _distCurves[key] = curve;
+    return curve;
+}
+
 // --- Лід ---
 function sawLead(ctx, bus, t, freq, dur, vel) {
     // Sawtooth lead з detuned copy
@@ -887,10 +964,10 @@ function wobbleBass(ctx, bus, t, freq, dur, vel, rate, wave) {
     lp.frequency.setValueAtTime(300, t);
     lp.frequency.exponentialRampToValueAtTime(1800, t+dur*0.3);
     lp.frequency.linearRampToValueAtTime(400, t+dur);
-    lp.Q.value = 6;
+    lp.Q.value = 3.2;
     lfoGain.connect(lp.frequency);
     const g = ctx.createGain();
-    const v = Math.min(1,(vel||0.5)*0.8);
+    const v = Math.min(1,(vel||0.5)*0.75);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t+0.02);
     g.gain.setValueAtTime(v*0.85, t+dur*0.7);
@@ -931,22 +1008,33 @@ function createReverb(ctx, wet, decaySec) {
 // ============================================================
 function buildMaster(ctx, dest) {
     const master = ctx.createGain();
-    master.gain.value = 0.88;
+    master.gain.value = 0.8;
+
+    // М'який сатуратор (tanh waveshaper) — прибирає різкий "цифровий" клип/тріск
+    // і перетворює перевантаження на м'яке аналогове насичення.
+    const soft = ctx.createWaveShaper();
+    soft.curve = getDistortionCurve(2.2);
+    soft.oversample = '4x';
+
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -12;
-    comp.knee.value = 5;
-    comp.ratio.value = 3;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.1;
+    comp.threshold.value = -16;
+    comp.knee.value = 8;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.006;
+    comp.release.value = 0.15;
+
     const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -2.5;
-    lim.knee.value = 0;
+    lim.threshold.value = -4;
+    lim.knee.value = 1;
     lim.ratio.value = 20;
-    lim.attack.value = 0.001;
-    lim.release.value = 0.04;
+    lim.attack.value = 0.0015;
+    lim.release.value = 0.06;
+
     const out = ctx.createGain();
-    out.gain.value = 0.9;
-    master.connect(comp);
+    out.gain.value = 0.85;
+
+    master.connect(soft);
+    soft.connect(comp);
     comp.connect(lim);
     lim.connect(out);
     out.connect(dest);
@@ -976,12 +1064,12 @@ function buildBus(ctx, master) {
         duck.connect(master);
         return { g, duck };
     }
-    const drum = ctx.createGain(); drum.gain.value = 0.75; drum.connect(master);
-    const bass = makeBus(0.65);
-    const pad  = makeBus(0.50);
-    const lead = makeBus(0.45);
-    const perc = ctx.createGain(); perc.gain.value = 0.45; perc.connect(master);
-    const fx   = ctx.createGain(); fx.gain.value = 0.40; fx.connect(master);
+    const drum = ctx.createGain(); drum.gain.value = 0.65; drum.connect(master);
+    const bass = makeBus(0.58);
+    const pad  = makeBus(0.44);
+    const lead = makeBus(0.40);
+    const perc = ctx.createGain(); perc.gain.value = 0.38; perc.connect(master);
+    const fx   = ctx.createGain(); fx.gain.value = 0.34; fx.connect(master);
     return { drum, bass: bass.g, bassDuck: bass.duck, pad: pad.g, padDuck: pad.duck, lead: lead.g, leadDuck: lead.duck, perc, fx };
 }
 
@@ -1004,6 +1092,7 @@ const genreHouse = {
         const rev = createReverb(ctx, 0.18, 1.0);
         buses.pad.connect(rev.input);
         rev.output.connect(bus.master);
+        const leadWave = rPick(['triangle','sine']);
 
         for (let bar = 0; bar < numBars; bar++) {
             const t0 = bar * barLen + (opts.tOff||0);
@@ -1084,7 +1173,7 @@ const genreHouse = {
                     const d = deg + [0,2,4,4,7,7,9,9][i % 8];
                     melNotes.push(midi2f(scaleNote(root, d, scale, 1)));
                 }
-                if (rBool(0.55)) arpRun(ctx, buses.lead, t0, barLen, melNotes, 0.2 + e*0.15, 'triangle');
+                if (rBool(0.55)) arpRun(ctx, buses.lead, t0, barLen, melNotes, 0.2 + e*0.15, leadWave);
             }
 
             // Bell accent at drop
@@ -1216,6 +1305,7 @@ const genreDnb = {
             { kicks: [0, 0.75, 1.5, 2.25, 3, 3.75], snares: [1, 2, 3, 3.5] },
         ];
         const patIdx = rI(0, breakPatterns.length - 1);
+        const leadWave = rPick(['triangle','square']);
 
         for (let bar = 0; bar < numBars; bar++) {
             const t0 = bar * barLen + (opts.tOff||0);
@@ -1228,42 +1318,42 @@ const genreDnb = {
             // Breakbeat
             const pat = breakPatterns[(patIdx + Math.floor(bar / 4)) % breakPatterns.length];
             if (sec.name === 'intro') {
-                kick(ctx, buses.drum, t0, 0.45 + e*0.25, 76, true);
-                snare(ctx, buses.drum, t0 + beat*2, 0.45 + e*0.2, true);
+                kick(ctx, buses.drum, t0, 0.4 + e*0.2, 76, true);
+                snare(ctx, buses.drum, t0 + beat*2, 0.4 + e*0.15, true);
             } else {
                 pat.kicks.forEach(b => {
                     const t = t0 + b * beat;
-                    if (t < tEnd) kick(ctx, buses.drum, t, 0.5 + e*0.3, 76, true);
+                    if (t < tEnd) kick(ctx, buses.drum, t, 0.42 + e*0.22, 76, true);
                 });
                 pat.snares.forEach(b => {
                     const t = t0 + b * beat;
-                    if (t < tEnd) snare(ctx, buses.drum, t, 0.4 + e*0.25, true);
+                    if (t < tEnd) snare(ctx, buses.drum, t, 0.34 + e*0.2, true);
                 });
             }
 
-            // Hats (16ths with ghost notes)
+            // Hats (16ths with ghost notes) — прибрано частину щільності, щоб не перевантажувати мікс
             for (let s = 0; s < 16; s++) {
                 const t = t0 + s * (barLen / 16);
-                if (t < durSec && rBool(0.6 + e*0.25)) {
-                    hihat(ctx, buses.drum, t, rBool(0.7) ? 0.08 + e*0.08 : 0.03, false);
+                if (t < durSec && rBool(0.42 + e*0.18)) {
+                    hihat(ctx, buses.drum, t, rBool(0.7) ? 0.06 + e*0.06 : 0.025, false);
                 }
             }
 
-            // Tambourine (rhythmic texture)
-            if (e > 0.4) {
+            // Tambourine (rhythmic texture) — рідше
+            if (e > 0.5) {
                 for (let s = 0; s < 8; s++) {
-                    if (rBool(0.25)) tambourine(ctx, buses.drum, t0 + s * (barLen/8), 0.15 + e*0.1);
+                    if (rBool(0.15)) tambourine(ctx, buses.drum, t0 + s * (barLen/8), 0.1 + e*0.07);
                 }
             }
 
-            // Rollin bass
+            // Rollin bass — обмежена кількість нод на такт, щоб не клипало
             const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
             if (sec.name !== 'intro') {
-                const bassBeats = e > 0.65 ? [0, 0.5, 1, 1.75, 2, 2.5, 3, 3.5] : [0, 1, 2, 3];
+                const bassBeats = e > 0.65 ? [0, 1, 1.75, 2.5, 3.5] : [0, 1, 2, 3];
                 bassBeats.forEach(b => {
                     const t = t0 + b*beat;
-                    if (t < durSec && rBool(0.75)) {
-                        sawBass(ctx, buses.bass, t, bassFreq * (1 + rF(-0.008, 0.008)), beat*0.35, 0.4 + e*0.3);
+                    if (t < durSec && rBool(0.65)) {
+                        sawBass(ctx, buses.bass, t, bassFreq * (1 + rF(-0.008, 0.008)), beat*0.4, 0.35 + e*0.25);
                     }
                 });
             }
@@ -1276,20 +1366,20 @@ const genreDnb = {
 
             // Rollin lead arp
             if (sec.name !== 'intro' && sec.name !== 'break' && e > 0.45) {
-                const steps = e > 0.7 ? 12 : 8;
+                const steps = e > 0.7 ? 10 : 6;
                 const arpNotes = [];
                 for (let i = 0; i < steps; i++) {
                     const d = deg + [0,2,3,5,7,7,9,10,10,7,5,3][i % 12];
                     arpNotes.push(midi2f(scaleNote(root, d, scale, i < 6 ? 1 : 2)));
                 }
-                arpRun(ctx, buses.lead, t0, barLen, arpNotes, 0.15 + e*0.12, 'triangle');
+                arpRun(ctx, buses.lead, t0, barLen, arpNotes, 0.14 + e*0.1, leadWave);
             }
 
             if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1) {
-                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.35);
             }
             if ((sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3') && bar === sec.from) {
-                crash(ctx, buses.perc, t0, 0.45);
+                crash(ctx, buses.perc, t0, 0.4);
             }
         }
     }
@@ -1721,7 +1811,7 @@ const genreDubstep = {
         ];
         const chosenLeadPat = rPick(leadPatterns);
         const wobbleWaveType = rPick(['sawtooth', 'square', 'sawtooth']);
-        const baseWobRate = rPick([2, 3, 4, 6, 8]);
+        const baseWobRate = rPick([2, 3, 4, 6]);
         // -----------------------------------
 
         for (let bar = 0; bar < numBars; bar++) {
@@ -1739,35 +1829,30 @@ const genreDubstep = {
             kickPat.forEach(b => {
                 const t = t0 + b*beat;
                 if (t < tEnd) {
-                    kick(ctx, buses.drum, t, 0.6 + e*0.3, 72, true);
+                    kick(ctx, buses.drum, t, 0.55 + e*0.25, 72, true);
                     sidechain(buses.bassDuck.gain, t, 0.25, beat*0.8);
                 }
             });
 
             // Snare on 3 (half-time)
             if (sec.name !== 'intro') {
-                snare(ctx, buses.drum, t0+beat*2, 0.55 + e*0.3, false);
-                if (isDrop && e > 0.6) snare(ctx, buses.drum, t0+beat*3.5, 0.3 + e*0.2, false);
+                snare(ctx, buses.drum, t0+beat*2, 0.5 + e*0.25, false);
+                if (isDrop && e > 0.6) snare(ctx, buses.drum, t0+beat*3.5, 0.28 + e*0.15, false);
             }
 
             // Hats
             for (let s = 0; s < (isDrop ? 16 : 8); s++) {
                 const t = t0 + s * (barLen / (isDrop ? 16 : 8));
-                if (t < durSec && rBool(0.55)) hihat(ctx, buses.drum, t, 0.1 + e*0.1, s%8===7);
+                if (t < durSec && rBool(0.45)) hihat(ctx, buses.drum, t, 0.08 + e*0.08, s%8===7);
             }
 
-            // Wobble bass — унікальна форма хвилі і різна швидкість кожного треку
+            // Wobble bass — лише один голос за раз, щоб не клипало
             if (sec.name !== 'intro') {
                 const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
-                // wobRate змінюється між секціями для динаміки
                 const wobRate = isDrop
                     ? (bar % 2 === 0 ? baseWobRate : baseWobRate * 2)
                     : Math.max(1, baseWobRate * 0.5);
-                wobbleBass(ctx, buses.bass, t0, bassFreq, barLen*0.95, 0.5 + e*0.35, wobRate, wobbleWaveType);
-                // Іноді octave sub на drop
-                if (isDrop && e > 0.8 && rBool(0.35)) {
-                    wobbleBass(ctx, buses.bass, t0, bassFreq * 0.5, barLen*0.45, 0.25 + e*0.15, wobRate * 2, 'sine');
-                }
+                wobbleBass(ctx, buses.bass, t0, bassFreq, barLen*0.95, 0.45 + e*0.3, wobRate, wobbleWaveType);
             }
 
             // Pads
@@ -1782,19 +1867,12 @@ const genreDubstep = {
                     midi2f(scaleNote(root, deg+d, scale, 1))
                 );
                 const steps = e > 0.75 ? 8 : 4;
-                arpRun(ctx, buses.lead, t0, barLen, leadNotes.slice(0, steps), 0.2 + e*0.18, wobbleWaveType);
-                // Другий гармонічний шар на великому drop
-                if (e > 0.85 && rBool(0.4)) {
-                    const harmNotes = chosenLeadPat.map(d =>
-                        midi2f(scaleNote(root, deg+d+4, scale, 1))
-                    );
-                    arpRun(ctx, buses.lead, t0 + beat*0.5, barLen - beat*0.5, harmNotes.slice(0, 4), 0.1 + e*0.1, 'sawtooth');
-                }
+                arpRun(ctx, buses.lead, t0, barLen, leadNotes.slice(0, steps), 0.18 + e*0.15, wobbleWaveType);
             }
 
             if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
-                noiseRiser(ctx, buses.perc, t0, barLen, 0.45);
-            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.55);
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.5);
         }
     }
 };
@@ -1912,6 +1990,174 @@ const genreFlam = {
     }
 };
 
+// --------------------------------------------------
+// TRAP — 808 slides, hi-hat rolls, half-time, hard-hitting
+// (ідеально для фону: cube speedsolving / unboxing)
+// --------------------------------------------------
+const genreTrap = {
+    label: 'Trap',
+    desc: '808-слайди, hi-hat роли, тріолі, важкий та щільний',
+    bpmRange: [68, 76], // подвійний філ ~136-152
+    scale: 'harmonicMinor',
+    accent: '#8a2be2',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.harmonicMinor;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('harmonicMinor');
+        const kickPatterns = [
+            [0, 1.5, 2, 3.5],
+            [0, 0.75, 2, 2.75],
+            [0, 1, 2, 2.5, 3.5],
+            [0, 1.5, 2.5, 3],
+        ];
+        const chosenKickPat = rPick(kickPatterns);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+            const isDrop = sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3';
+
+            // Kick (half-time trap pattern)
+            const kickPat = sec.name === 'intro' ? [0, 2] : chosenKickPat;
+            kickPat.forEach(b => {
+                const t = t0 + b*beat;
+                if (t < tEnd) kick(ctx, buses.drum, t, 0.45 + e*0.25, 68, true);
+            });
+
+            // Snare/clap on 3 (half-time feel)
+            if (sec.name !== 'intro') {
+                clap(ctx, buses.drum, t0 + beat*2, 0.45 + e*0.25);
+                if (isDrop) snare(ctx, buses.drum, t0 + beat*2 + 0.02, 0.2, true);
+            }
+
+            // Hi-hat rolls — характерна риса трапу: тріолі та швидкі рулади
+            const rollDensity = isDrop ? (e > 0.8 ? 32 : 24) : 16;
+            for (let s = 0; s < rollDensity; s++) {
+                const t = t0 + s * (barLen / rollDensity);
+                if (t < durSec) {
+                    const isRollBurst = (s % 8 >= 5) && rBool(0.55);
+                    if (isRollBurst || rBool(0.35 + e*0.15)) {
+                        hihat(ctx, buses.drum, t, 0.08 + e*0.06, s % 16 === 15 && rBool(0.3));
+                    }
+                }
+            }
+
+            // 808 slide bass — головний елемент трапу
+            const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+            if (sec.name !== 'intro') {
+                const nextDeg = prog[(bar+1) % prog.length];
+                const nextFreq = midi2f(scaleNote(root, nextDeg, scale, -1));
+                subSlide808(ctx, buses.bass, t0, bassFreq, bassFreq, beat*1.4, 0.5 + e*0.3);
+                if (rBool(0.5)) subSlide808(ctx, buses.bass, t0+beat*2, bassFreq, nextFreq*0.98, beat*1.8, 0.4 + e*0.25);
+            }
+
+            // Dark minor pad
+            if (e > 0.3) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+6]);
+                padChord(ctx, buses.pad, t0, barLen*0.9, chFreqs, 0.08 + e*0.08, 'sawtooth');
+            }
+
+            // Exotic harmonic-minor bell/pluck melody (menacing, catchy)
+            if (sec.name !== 'intro' && e > 0.45) {
+                const melPat = [0,3,4,7,4,3,0,11];
+                const steps = e > 0.7 ? 8 : 4;
+                const notes = melPat.slice(0, steps).map(d => midi2f(scaleNote(root, deg+d, scale, 2)));
+                arpRun(ctx, buses.lead, t0, barLen, notes, 0.16 + e*0.14, 'square');
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.35);
+            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.4);
+        }
+    }
+};
+
+// --------------------------------------------------
+// HARDSTYLE — reverse bass euphoria, hard distorted kick
+// (ідеально для фону: cube speedsolving / unboxing)
+// --------------------------------------------------
+const genreHardstyle = {
+    label: 'Hardstyle',
+    desc: 'Reverse-bass, дисторшн-кік, euphoric lead, максимальна енергія',
+    bpmRange: [148, 158],
+    scale: 'minor',
+    accent: '#ff0055',
+    build(ctx, bus, buses, root, durSec, beat, opts) {
+        const scale = SCALES.minor;
+        const barLen = beat * 4;
+        const numBars = Math.ceil(durSec / barLen);
+        const sections = buildSections(numBars, opts.buildMode);
+        const tEnd = durSec + (opts.tOff||0);
+        const progs = getProg('minor');
+        const rev = createReverb(ctx, 0.2, 1.4);
+        buses.lead.connect(rev.input);
+        rev.output.connect(bus.master);
+
+        for (let bar = 0; bar < numBars; bar++) {
+            const t0 = bar * barLen + (opts.tOff||0);
+            if (bar * barLen >= durSec) break;
+            const sec = secAt(sections, bar);
+            const e = sec.energy;
+            const prog = progs[bar % progs.length];
+            const deg = prog[bar % prog.length];
+            const isDrop = sec.name==='drop1'||sec.name==='drop2'||sec.name==='drop3';
+
+            // Hard distorted kick, 4-on-floor (signature hardstyle "boom-tsjk")
+            for (let b = 0; b < 4; b++) {
+                const t = t0 + b*beat;
+                if (t < tEnd) {
+                    hardKick(ctx, buses.drum, t, (sec.name==='intro' ? 0.35 : 0.55) + e*0.3, 58);
+                    sidechain(buses.bassDuck.gain, t, 0.5, beat*0.85);
+                    sidechain(buses.padDuck.gain, t, 0.4, beat*0.85);
+                }
+            }
+
+            // Reverse-bass swell between kicks (характерний hardstyle-риф)
+            if (sec.name !== 'intro') {
+                const bassFreq = midi2f(scaleNote(root, deg, scale, -1));
+                for (let b = 0; b < 4; b++) {
+                    const t = t0 + b*beat + beat*0.05;
+                    if (t < tEnd) reverseBass(ctx, buses.bass, t, bassFreq, beat*0.9, 0.35 + e*0.25);
+                }
+            }
+
+            // Clap on 2 & 4
+            if (sec.name !== 'intro') {
+                [1, 3].forEach(b => clap(ctx, buses.drum, t0+b*beat, 0.4 + e*0.2));
+            }
+
+            // Hats — sparse, since kick+bass dominate
+            for (let s = 0; s < 8; s++) {
+                const t = t0 + s*(barLen/8);
+                if (t < durSec && rBool(0.4)) hihat(ctx, buses.drum, t, 0.08 + e*0.06, s%4===3);
+            }
+
+            // Euphoric supersaw lead on drops
+            if (isDrop && e > 0.55) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+7, deg+10]);
+                superSaw(ctx, buses.pad, t0, chFreqs, barLen*0.5, 0.16 + e*0.1);
+                const melDegrees = [0,3,7,10,12,10,7,3];
+                const notes = melDegrees.map(d => midi2f(scaleNote(root, deg+d, scale, 1)));
+                arpRun(ctx, buses.lead, t0, barLen, notes, 0.2 + e*0.16, 'sawtooth');
+            } else if (e > 0.3) {
+                const chFreqs = chordFreqs(root, scale, [deg, deg+3, deg+7]);
+                padChord(ctx, buses.pad, t0, barLen*0.85, chFreqs, 0.08 + e*0.07, 'sawtooth');
+            }
+
+            if ((sec.name==='rise1'||sec.name==='rise2'||sec.name==='rise3') && bar === sec.to-1)
+                noiseRiser(ctx, buses.perc, t0, barLen, 0.4);
+            if (isDrop && bar === sec.from) crash(ctx, buses.perc, t0, 0.5);
+        }
+    }
+};
+
 // ============================================================
 // ЖАНР-РЕЄСТР
 // ============================================================
@@ -1925,6 +2171,8 @@ const GENRES = {
     funk:      genrefunk,
     dubstep:   genreDubstep,
     fire:      genreFlam,
+    trap:      genreTrap,
+    hardstyle: genreHardstyle,
 };
 
 // ============================================================
